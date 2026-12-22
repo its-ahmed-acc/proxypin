@@ -79,9 +79,24 @@ jobs:
             echo "storeFile=release.keystore"
           } > android/key.properties
           echo "keystore and key.properties written"
+          echo "Signing key in this run:"
+          keytool -list -v -keystore android/app/release.keystore -storepass "$STOREPASS" | grep -E 'Alias name|SHA256:' | head -4
 
       - name: Build release APK
         run: flutter build apk --release
+
+      - name: Verify APK signing certificate
+        if: always()
+        run: |
+          APK=$(ls build/app/outputs/flutter-apk/*.apk 2>/dev/null | head -1)
+          if [ -z "$APK" ]; then echo "no apk produced"; exit 0; fi
+          APKSIGNER=$(ls -1 "${ANDROID_SDK_ROOT}"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1)
+          echo "apk: $APK"
+          if [ -n "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --print-certs "$APK" | grep -E 'Signer #1 certificate (DN|SHA-256)' || true
+          else
+            echo "apksigner not found"
+          fi
 
       - name: List build outputs
         if: always()
