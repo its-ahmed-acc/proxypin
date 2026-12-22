@@ -145,7 +145,7 @@ class X509Utils {
   /// signature algorithm of [caRoot] is used.
   ///
   static String generateSelfSignedCertificate(
-    X509CertificateData caRoot,
+    X509CertificateData? caRoot,
     RSAPublicKey publicKey,
     AsymmetricKey privateKey,
     int days, {
@@ -172,7 +172,10 @@ class X509Utils {
     data.add(ASN1Integer(BigInt.parse(serialNumber)));
 
     // Add protocol
-    var signatureAlgorithmOi = signatureAlgorithm ?? caRoot.signatureAlgorithm;
+    var signatureAlgorithmOi = signatureAlgorithm ?? caRoot?.signatureAlgorithm;
+    if (signatureAlgorithmOi == null) {
+      throw ArgumentError('signatureAlgorithm is required when no caRoot is supplied');
+    }
     var blockProtocol = ASN1Sequence();
     blockProtocol.add(ASN1ObjectIdentifier.fromIdentifierString(signatureAlgorithmOi));
     // ECDSA 的 AlgorithmIdentifier 参数必须省略(RFC 5758), RSA 才带 NULL
@@ -181,7 +184,7 @@ class X509Utils {
     }
     data.add(blockProtocol);
 
-    issuer ??= Map.from(caRoot.subject);
+    var issuerMap = issuer ?? (caRoot == null ? null : Map<String, String>.from(caRoot.subject));
 
     // Add Issuer
     //优先使用 CA subject 的原始 DN 字节, 保证与签发 CA 二进制精确匹配(字符串类型 UTF8String/PrintableString 一致),
@@ -189,10 +192,10 @@ class X509Utils {
     if (issuerRawBytes != null) {
       var issuerObj = ASN1Object.fromBytes(issuerRawBytes);
       data.add(issuerObj);
-    } else {
+    } else if (issuerMap != null) {
       var issuerSeq = ASN1Sequence();
-      for (var k in issuer.keys) {
-        var s = _identifier(k, issuer[k]!);
+      for (var k in issuerMap.keys) {
+        var s = _identifier(k, issuerMap[k]!);
         issuerSeq.add(s);
       }
       data.add(issuerSeq);
@@ -206,11 +209,12 @@ class X509Utils {
 
     // Add Subject
     var subjectSeq = ASN1Sequence();
-    subject ??= Map.from(caRoot.subject);
-
-    for (var k in subject.keys) {
-      var s = _identifier(k, subject[k]!);
-      subjectSeq.add(s);
+    var subjectMap = subject ?? (caRoot == null ? null : Map<String, String>.from(caRoot.subject));
+    if (subjectMap != null) {
+      for (var k in subjectMap.keys) {
+        var s = _identifier(k, subjectMap[k]!);
+        subjectSeq.add(s);
+      }
     }
 
     data.add(subjectSeq);
@@ -286,7 +290,9 @@ class X509Utils {
       // certificate's SKI: the certificate's own key when it signs itself (a
       // regenerated root), otherwise the SKI of the CA certificate. Omitted
       // when it cannot be derived, rather than writing a wrong one.
-      var aki = _signedWithSubjectKey(publicKey, privateKey) ? ski : _authorityKeyIdentifier(caRoot);
+      var aki = _signedWithSubjectKey(publicKey, privateKey)
+          ? ski
+          : (caRoot == null ? null : _authorityKeyIdentifier(caRoot));
       if (aki != null) {
         var akiValue = ASN1Sequence();
         akiValue.add(ASN1Object(tag: 0x80)..valueBytes = aki);

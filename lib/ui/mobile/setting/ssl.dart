@@ -745,7 +745,7 @@ class _IosCaInstallState extends State<IosCaInstall> {
             TextButton.icon(
                 onPressed: _copyProxyLink, icon: const Icon(Icons.link), label: Text(localizations.downloadRootCaNote))
           ],
-          if (trusted && certDetails != null) ...[const Divider(height: 12), _certDetails(certDetails!)]
+          if (certDetails != null) ...[const Divider(height: 12), _certDetails(certDetails!)]
         ]),
       ),
     );
@@ -760,12 +760,13 @@ class _IosCaInstallState extends State<IosCaInstall> {
       _kv('Name', details.subject['2.5.4.3'] ?? 'ProxyPin CA', infoLabelStyle, infoValueStyle),
       const SizedBox(height: 6),
       _kv('Expires', details.validity.notAfter.toLocal().toString().split(' ').first, infoLabelStyle, infoValueStyle),
-      // const SizedBox(height: 6),
-      // _kv('Fingerprint', details.sha1Thumbprint ?? '-', infoLabelStyle, infoValueStyle),
+      const SizedBox(height: 6),
+      //安装前就要能核对指纹: 这是本机生成的 CA, 每台设备都不一样
+      _kv('SHA-256', details.sha256Thumbprint ?? '-', infoLabelStyle, infoValueStyle, maxLines: 3),
     ]);
   }
 
-  Widget _kv(String k, String v, TextStyle? ks, TextStyle? vs) {
+  Widget _kv(String k, String v, TextStyle? ks, TextStyle? vs, {int maxLines = 2}) {
     return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(k, style: ks),
       const Spacer(),
@@ -774,7 +775,7 @@ class _IosCaInstallState extends State<IosCaInstall> {
         v,
         style: vs,
         textAlign: TextAlign.right,
-        maxLines: 2,
+        maxLines: maxLines,
         minLines: 1,
       ))
     ]);
