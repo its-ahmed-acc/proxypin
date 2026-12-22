@@ -1,0 +1,98 @@
+name: Build APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-apk:
+    name: Build release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          channel: stable
+          cache: true
+
+      - name: Print tool versions
+        run: |
+          flutter --version
+          dart --version
+          java -version
+          echo "ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT}"
+          echo "ANDROID_HOME=${ANDROID_HOME}"
+          ls "${ANDROID_SDK_ROOT}/ndk" 2>/dev/null || echo "no preinstalled NDK listed"
+
+      - name: Accept Android licenses
+        run: yes | flutter doctor --android-licenses >/dev/null 2>&1 || true
+
+      - name: Resolve Flutter dependencies
+        run: flutter pub get
+
+      - name: Create signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_ALIAS: ${{ secrets.ANDROID_KEYSTORE_ALIAS }}
+          KEYSTORE_STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_STORE_PASSWORD }}
+          KEYSTORE_KEY_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          ALIAS="proxypin"
+          if [ -n "${KEYSTORE_BASE64:-}" ]; then
+            echo "Using keystore from repository secrets"
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > android/app/release.keystore
+            ALIAS="${KEYSTORE_ALIAS:-proxypin}"
+            STOREPASS="${KEYSTORE_STORE_PASSWORD:?store password secret missing}"
+            KEYPASS="${KEYSTORE_KEY_PASSWORD:-$STOREPASS}"
+          else
+            echo "Generating an ephemeral keystore for this run"
+            STOREPASS="$(openssl rand -hex 16)"
+            KEYPASS="$STOREPASS"
+            keytool -genkeypair -v \
+              -keystore android/app/release.keystore \
+              -alias "$ALIAS" \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$STOREPASS" -keypass "$KEYPASS" \
+              -dname "CN=ProxyPin CI, OU=Build, O=Instinct, L=Cairo, C=EG"
+          fi
+          {
+            echo "storePassword=$STOREPASS"
+            echo "keyPassword=$KEYPASS"
+            echo "keyAlias=$ALIAS"
+            echo "storeFile=release.keystore"
+          } > android/key.properties
+          echo "keystore and key.properties written"
+
+      - name: Build release APK
+        run: flutter build apk --release
+
+      - name: List build outputs
+        if: always()
+        run: |
+          ls -lh build/app/outputs/flutter-apk/ 2>/dev/null || true
+          find build/app/outputs -name '*.apk' -printf '%p  %s bytes\n' 2>/dev/null || true
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: proxypin-release-apk
+          path: build/app/outputs/flutter-apk/*.apk
+          if-no-files-found: error
+          retention-days: 14
