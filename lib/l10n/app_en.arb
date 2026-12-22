@@ -5,6 +5,7 @@
   "requests": "Requests",
   "navRequests": "Requests",
   "favorites": "Favorites",
+  "apiAnalysis": "API analysis",
   "history": "History",
   "toolbox": "Toolbox",
   "preference": "Preferences",

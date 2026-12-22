@@ -1,6 +1,7 @@
 {
   "@@locale": "pt",
   "language": "Português",
+  "apiAnalysis": "Análise de API",
   "_comment": "Minimal fallback for pt-BR; runtime advertises pt-BR only. Do not remove this file or gen-l10n will error.",
   "replayTasks": "Tarefas de repetição",
   "clearFinished": "Limpar concluídas",

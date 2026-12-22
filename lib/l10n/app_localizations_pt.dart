@@ -28,6 +28,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get favorites => 'Favorites';
 
   @override
+  String get apiAnalysis => 'Análise de API';
+
+  @override
   String get history => 'History';
 
   @override
@@ -1555,6 +1558,9 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get favorites => 'Favoritos';
+
+  @override
+  String get apiAnalysis => 'Análise de API';
 
   @override
   String get history => 'Histórico';

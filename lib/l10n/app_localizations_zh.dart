@@ -28,6 +28,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get favorites => '收藏';
 
   @override
+  String get apiAnalysis => '接口分析';
+
+  @override
   String get history => '历史';
 
   @override
@@ -1538,6 +1541,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get favorites => '收藏';
+
+  @override
+  String get apiAnalysis => '介面分析';
 
   @override
   String get history => '歷史';

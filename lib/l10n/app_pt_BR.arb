@@ -82,6 +82,7 @@
   "externalProxyServer": "Servidor proxy",
   "fail": "falha",
   "favorites": "Favoritos",
+  "apiAnalysis": "Análise de API",
   "feedback": "Feedback",
   "filter": "Filtro de proxy",
   "fixed": "Fixo",

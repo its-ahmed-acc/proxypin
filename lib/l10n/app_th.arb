@@ -82,6 +82,7 @@
   "externalProxyServer": "เซิร์ฟเวอร์พร็อกซี",
   "fail": "ล้มเหลว",
   "favorites": "รายการโปรด",
+  "apiAnalysis": "วิเคราะห์ API",
   "feedback": "ข้อเสนอแนะ",
   "filter": "ตัวกรองพร็อกซี",
   "fixed": "คงที่",

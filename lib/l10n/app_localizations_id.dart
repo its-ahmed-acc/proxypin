@@ -28,6 +28,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get favorites => 'Favorit';
 
   @override
+  String get apiAnalysis => 'Analisis API';
+
+  @override
   String get history => 'Riwayat';
 
   @override

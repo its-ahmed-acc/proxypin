@@ -28,6 +28,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get favorites => 'Favorites';
 
   @override
+  String get apiAnalysis => 'API analysis';
+
+  @override
   String get history => 'History';
 
   @override

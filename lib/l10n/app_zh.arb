@@ -5,6 +5,7 @@
   "requests": "抓包",
   "navRequests": "请求",
   "favorites": "收藏",
+  "apiAnalysis": "接口分析",
   "history": "历史",
   "toolbox": "工具箱",
   "preference": "偏好设置",
