@@ -28,6 +28,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get favorites => 'Yêu thích';
 
   @override
+  String get apiAnalysis => 'Phân tích API';
+
+  @override
   String get history => 'Lịch sử';
 
   @override

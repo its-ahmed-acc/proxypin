@@ -82,6 +82,7 @@
   "externalProxyServer": "Server proxy",
   "fail": "gagal",
   "favorites": "Favorit",
+  "apiAnalysis": "Analisis API",
   "feedback": "Umpan balik",
   "filter": "Filter proxy",
   "fixed": "Tetap",

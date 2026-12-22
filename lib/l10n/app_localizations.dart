@@ -142,6 +142,9 @@ abstract class AppLocalizations {
   /// **'Favorites'**
   String get favorites;
 
+  /// API analysis screen title
+  String get apiAnalysis;
+
   /// No description provided for @history.
   ///
   /// In en, this message translates to:

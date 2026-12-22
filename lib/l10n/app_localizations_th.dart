@@ -28,6 +28,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get favorites => 'รายการโปรด';
 
   @override
+  String get apiAnalysis => 'วิเคราะห์ API';
+
+  @override
   String get history => 'ประวัติ';
 
   @override

@@ -112,7 +112,7 @@ class DrawerWidget extends StatelessWidget {
             const Divider(thickness: 0.3, height: 0),
             ListTile(
                 leading: const Icon(Icons.analytics_outlined),
-                title: const Text('API analysis'),
+                title: Text(localizations.apiAnalysis),
                 onTap: () => navigator(context, ApiAnalysisPage(requests: container))),
             ListTile(
                 leading: const Icon(Icons.construction),

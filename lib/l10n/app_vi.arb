@@ -82,6 +82,7 @@
   "externalProxyServer": "Máy chủ proxy",
   "fail": "thất bại",
   "favorites": "Yêu thích",
+  "apiAnalysis": "Phân tích API",
   "feedback": "Phản hồi",
   "filter": "Bộ lọc Proxy",
   "fixed": "Cố định",
