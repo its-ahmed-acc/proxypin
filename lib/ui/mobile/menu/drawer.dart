@@ -26,6 +26,7 @@ import 'package:proxypin/network/components/manager/request_rewrite_manager.dart
 import 'package:proxypin/network/http/http.dart';
 import 'package:proxypin/network/util/system_proxy.dart';
 import 'package:proxypin/storage/histories.dart';
+import 'package:proxypin/ui/mobile/analysis/analysis_page.dart';
 import 'package:proxypin/ui/mobile/menu/weak_network_tile.dart';
 import 'package:proxypin/ui/mobile/setting/hosts.dart';
 import 'package:proxypin/ui/mobile/setting/request_breakpoint.dart';
@@ -109,6 +110,10 @@ class DrawerWidget extends StatelessWidget {
                   context, MobileHistory(proxyServer: proxyServer, container: container, historyTask: historyTask)),
             ),
             const Divider(thickness: 0.3, height: 0),
+            ListTile(
+                leading: const Icon(Icons.analytics_outlined),
+                title: const Text('API analysis'),
+                onTap: () => navigator(context, ApiAnalysisPage(requests: container))),
             ListTile(
                 leading: const Icon(Icons.construction),
                 title: Text(localizations.toolbox),
