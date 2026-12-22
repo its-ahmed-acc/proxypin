@@ -6,10 +6,11 @@ import 'package:pointycastle/pointycastle.dart';
 import 'package:proxypin/network/util/cert/x509.dart';
 import 'package:proxypin/network/util/crypto.dart';
 
+import 'support/test_ca.dart';
+
 void main() {
   Future<String> generateCert(List<String> sans) async {
-    var caPem = await File('assets/certs/ca.crt').readAsString();
-    var caRoot = X509Utils.x509CertificateFromPem(caPem);
+    var caRoot = X509Utils.x509CertificateFromPem(TestCa.generate().pem);
     var keyPair = CryptoUtils.generateRSAKeyPair();
     return X509Utils.generateSelfSignedCertificate(
       caRoot,

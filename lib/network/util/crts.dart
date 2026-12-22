@@ -34,7 +34,6 @@ import 'cert/emudhra.dart';
 import 'cert/extension.dart';
 import 'cert/key_usage.dart';
 import 'crypto.dart';
-import 'file_read.dart';
 
 Future<void> main() async {
   await CertificateManager.getCertificateContext('www.jianshu.com');
@@ -259,50 +258,11 @@ class CertificateManager {
     return '${X509Utils.getSubjectHashName(subject)}.0';
   }
 
-  //重新生成根证书
+  //重新生成根证书(设备专属, 私钥留在本机)
   static Future<void> generateNewRootCA() async {
-    if (_state != StartState.initialized) {
-      await initCAConfig();
-    }
-
-    var generateRSAKeyPair = CryptoUtils.generateRSAKeyPair();
-    var serverPubKey = generateRSAKeyPair.publicKey as RSAPublicKey;
-    var serverPriKey = generateRSAKeyPair.privateKey as RSAPrivateKey;
-
-    //根据CA证书subject来动态生成目标服务器证书的issuer和subject
-    Map<String, String> x509Subject = {
-      'C': 'CN',
-      'ST': 'BJ',
-      'L': 'Beijing',
-      'O': 'Proxy',
-      'OU': 'ProxyPin',
-    };
-    x509Subject['CN'] = 'ProxyPin CA (${DateTime.now().dateFormat()},${RandomUtil.randomString(6).toUpperCase()})';
-
-    var csrPem = X509Utils.generateSelfSignedCertificate(
-      _caCert!,
-      serverPubKey,
-      serverPriKey,
-      825,
-      sans: [x509Subject['CN']!],
-      serialNumber: DateTime.now().millisecondsSinceEpoch.toString(),
-      //新私钥固定为 RSA: 必须显式指定算法, 否则会沿用旧 CA 证书(可能是 EC)的签名算法
-      signatureAlgorithm: X509Utils.signatureAlgorithmFor(serverPriKey),
-      issuer: x509Subject,
-      subject: x509Subject,
-      keyUsage: ExtensionKeyUsage(ExtensionKeyUsage.keyCertSign),
-      extKeyUsage: [ExtendedKeyUsage.SERVER_AUTH],
-      basicConstraints: BasicConstraints(isCA: true),
-    );
-
-    //重新写入根证书
-    var caFile = await certificateFile();
-    await caFile.writeAsString(csrPem);
-
-    //私钥
-    var serverPriKeyPem = CryptoUtils.encodeRSAPrivateKeyToPem(serverPriKey);
-    var keyFile = await privateKeyFile();
-    await keyFile.writeAsString(serverPriKeyPem);
+    var caFile = await _caFile('ca.crt');
+    var keyFile = await _caFile('ca_key.pem');
+    await _generateDeviceRootCA(caFile, keyFile);
 
     //新生成的根证书不带链, 清掉旧链
     var chainFile = await certificateChainFile();
@@ -311,15 +271,20 @@ class CertificateManager {
     }
     cleanCache();
     _state = StartState.uninitialized;
+    await initCAConfig();
   }
 
-  ///重置默认根证书
+  ///重置根证书: 删掉本机 CA 后重新生成一张新的设备专属 CA
   static Future<void> resetDefaultRootCA() async {
-    var caFile = await certificateFile();
-    await caFile.delete();
+    var caFile = await _caFile('ca.crt');
+    if (await caFile.exists()) {
+      await caFile.delete();
+    }
 
-    var keyFile = await privateKeyFile();
-    await keyFile.delete();
+    var keyFile = await _caFile('ca_key.pem');
+    if (await keyFile.exists()) {
+      await keyFile.delete();
+    }
 
     var chainFile = await certificateChainFile();
     if (await chainFile.exists()) {
@@ -327,7 +292,7 @@ class CertificateManager {
     }
     cleanCache();
     _state = StartState.uninitialized;
-    initCAConfig();
+    await initCAConfig();
   }
 
   static Future<void> initCAConfig() async {
@@ -372,16 +337,75 @@ class CertificateManager {
     return _initializationCompleter.future;
   }
 
-  /// 证书文件
-  static Future<File> certificateFile() async {
+  /// 应用数据目录下的 CA 文件
+  static Future<File> _caFile(String name) async {
     final String appPath = await getApplicationSupportDirectory().then((value) => value.path);
-    var caFile = File("$appPath${Platform.pathSeparator}ca.crt");
+    return File("$appPath${Platform.pathSeparator}$name");
+  }
+
+  /// 证书文件(不存在时生成设备专属 CA)
+  static Future<File> certificateFile() async {
+    var caFile = await _caFile('ca.crt');
     if (!(await caFile.exists())) {
-      var body = await FileRead.read('assets/certs/ca.crt');
-      await caFile.writeAsBytes(body.buffer.asUint8List());
+      await ensureDeviceRootCA();
     }
 
     return caFile;
+  }
+
+  /// 生成中的设备根证书任务, 避免并发重复生成
+  static Future<void>? _deviceCaGeneration;
+
+  /// 设备专属根证书: 首次启动时在本机生成, 之后复用。
+  ///
+  /// 旧版本把同一张 CA 证书和它的私钥打进安装包, 所有安装共用一把私钥;
+  /// 现在每台设备自己生成, 私钥只存在本机应用目录, 不随安装包分发。
+  static Future<void> ensureDeviceRootCA() async {
+    var caFile = await _caFile('ca.crt');
+    var keyFile = await _caFile('ca_key.pem');
+    if (await caFile.exists() && await keyFile.exists()) {
+      return;
+    }
+
+    _deviceCaGeneration ??= _generateDeviceRootCA(caFile, keyFile);
+    try {
+      await _deviceCaGeneration!;
+    } finally {
+      _deviceCaGeneration = null;
+    }
+  }
+
+  static Future<void> _generateDeviceRootCA(File caFile, File keyFile) async {
+    var keyPair = CryptoUtils.generateRSAKeyPair();
+    var caPubKey = keyPair.publicKey as RSAPublicKey;
+    var caPriKey = keyPair.privateKey as RSAPrivateKey;
+
+    var subject = <String, String>{
+      'C': 'CN',
+      'ST': 'BJ',
+      'L': 'Beijing',
+      'O': 'Proxy',
+      'OU': 'ProxyPin',
+      'CN': 'ProxyPin CA (${DateTime.now().dateFormat()},${RandomUtil.randomString(6).toUpperCase()})',
+    };
+
+    var caPem = X509Utils.generateSelfSignedCertificate(
+      null,
+      caPubKey,
+      caPriKey,
+      825,
+      serialNumber: DateTime.now().millisecondsSinceEpoch.toString(),
+      signatureAlgorithm: X509Utils.signatureAlgorithmFor(caPriKey),
+      issuer: subject,
+      subject: subject,
+      keyUsage: ExtensionKeyUsage(ExtensionKeyUsage.keyCertSign),
+      extKeyUsage: [ExtendedKeyUsage.SERVER_AUTH],
+      basicConstraints: BasicConstraints(isCA: true),
+    );
+
+    await caFile.writeAsString(caPem);
+    await keyFile.writeAsString(CryptoUtils.encodeRSAPrivateKeyToPem(caPriKey));
+    logger.i('generated device root CA: ${subject['CN']}');
   }
 
   /// 证书链文件(自定义 CA 的中间证书, 导入时写入)
@@ -396,16 +420,14 @@ class CertificateManager {
     return caFile.readAsString();
   }
 
-  /// 私钥文件
+  /// 私钥文件(不存在时生成设备专属 CA)
   static Future<File> privateKeyFile() async {
-    final String appPath = await getApplicationSupportDirectory().then((value) => value.path);
-    var caFile = File("$appPath${Platform.pathSeparator}ca_key.pem");
-    if (!(await caFile.exists())) {
-      var body = await FileRead.read('assets/certs/ca_key.pem');
-      await caFile.writeAsBytes(body.buffer.asUint8List());
+    var keyFile = await _caFile('ca_key.pem');
+    if (!(await keyFile.exists())) {
+      await ensureDeviceRootCA();
     }
 
-    return caFile;
+    return keyFile;
   }
 
   ///生成 p12文件
