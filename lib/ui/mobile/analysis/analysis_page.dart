@@ -69,7 +69,10 @@ class _ApiAnalysisPageState extends State<ApiAnalysisPage> {
 class EndpointTile extends StatelessWidget {
   final AnalyzedEndpoint endpoint;
 
-  const EndpointTile({super.key, required this.endpoint});
+  /// 高亮当前行（列表本身点开就进详情，这个标记给需要选中态的场景用）
+  final bool selected;
+
+  const EndpointTile({super.key, required this.endpoint, this.selected = false});
 
   @override
   Widget build(BuildContext context) {
@@ -85,6 +88,7 @@ class EndpointTile extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       child: ListTile(
+        selected: selected,
         title: Text(endpoint.label, style: const TextStyle(fontFamily: 'monospace', fontSize: 14)),
         subtitle: Text(subtitle.toString()),
         trailing: endpoint.group.averageDurationMs == null
