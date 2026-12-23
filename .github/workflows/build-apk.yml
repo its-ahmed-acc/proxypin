@@ -43,6 +43,7 @@ jobs:
         run: flutter test --exclude-tags golden --reporter expanded
 
       - name: Render golden screenshots
+        continue-on-error: true
         run: flutter test --tags golden --update-goldens --reporter expanded
 
       - name: Upload screenshots

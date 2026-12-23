@@ -8,6 +8,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:proxypin/analysis/request_sample.dart';
 import 'package:proxypin/analysis/traffic_analysis.dart';
 import 'package:proxypin/network/http/http.dart';
 import 'package:proxypin/ui/mobile/analysis/analysis_page.dart';
